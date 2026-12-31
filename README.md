@@ -151,7 +151,7 @@ python scripts/run_demo.py
 uvicorn fraud_system.api.main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-Interactive documentation: **`http://localhost:8000/docs`** (Swagger UI) and **`http://localhost:8000/redoc`** (ReDoc).
+Interactive UI & documentation: **`http://localhost:8000/dashboard`** (live visual web dashboard), **`http://localhost:8000/docs`** (Swagger UI), and **`http://localhost:8000/redoc`** (ReDoc).
 
 ---
 
@@ -159,6 +159,7 @@ Interactive documentation: **`http://localhost:8000/docs`** (Swagger UI) and **`
 
 | Tag | Endpoints | Purpose |
 | :--- | :--- | :--- |
+| **Dashboard** | `GET /dashboard` | Built-in live visual web UI (`Overview`, `Transactions`, `Cases & Reports`, `Account Lookup`, `Audit Trail`) |
 | **Health** | `GET /api/v1/health` | Liveness, SQL connectivity, `model_status` |
 | **Transactions** | `POST /transactions`, `POST /transactions/batch`, `GET /transactions/{id}`, `GET /transactions` | Validated single/batch ingestion & filtered queries |
 | **Accounts** | `GET /accounts/{id}/history`, `/summary`, `/velocity`, `/burst`, `/balance-integrity` | Account forensics & behavioral profiling |

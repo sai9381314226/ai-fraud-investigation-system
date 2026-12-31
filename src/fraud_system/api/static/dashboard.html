@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AI Fraud Investigation System — Dashboard</title>
+  <style>
+    :root {
+      --bg: #0b1120;
+      --card: #111827;
+      --card-2: #0f172a;
+      --border: #1f2937;
+      --text: #f3f4f6;
+      --muted: #9ca3af;
+      --primary: #3b82f6;
+      --primary-hover: #2563eb;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --danger: #ef4444;
+      --purple: #8b5cf6;
+      --cyan: #06b6d4;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 14px; line-height: 1.5; }
+    a { color: #60a5fa; text-decoration: none; }
+    a:hover { text-decoration: underline; }
+    .container { max-width: 1200px; margin: 0 auto; padding: 16px; }
+    @media (min-width: 640px) { .container { padding: 24px; } }
+
+    header { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid var(--border); }
+    .title-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+    h1 { margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
+    .subtitle { margin: 4px 0 0; font-size: 12px; color: var(--muted); }
+    .header-actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+
+    .badge { display: inline-flex; align-items: center; gap: 6px; padding: 3px 9px; border-radius: 999px; font-size: 11px; font-weight: 600; border: 1px solid var(--border); background: var(--card); color: var(--muted); white-space: nowrap; }
+    .badge.ok { color: var(--success); border-color: rgba(16,185,129,0.35); background: rgba(16,185,129,0.1); }
+    .badge.warn { color: var(--warning); border-color: rgba(245,158,11,0.35); background: rgba(245,158,11,0.1); }
+    .badge.danger { color: var(--danger); border-color: rgba(239,68,68,0.35); background: rgba(239,68,68,0.12); }
+    .badge.info { color: #60a5fa; border-color: rgba(59,130,246,0.35); background: rgba(59,130,246,0.1); }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: currentColor; }
+
+    button, .btn {
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+      padding: 7px 12px; border-radius: 8px; border: 1px solid var(--border);
+      background: var(--card); color: var(--text); font-size: 12px; font-weight: 600;
+      cursor: pointer; transition: background 0.15s, border-color 0.15s; text-decoration: none;
+    }
+    button:hover, .btn:hover { border-color: #374151; background: #1f2937; text-decoration: none; }
+    button:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); border-color: var(--primary); color: #fff; }
+    .btn-primary:hover { background: var(--primary-hover); border-color: var(--primary-hover); }
+    .btn-danger { color: #fca5a5; border-color: rgba(239,68,68,0.4); background: rgba(239,68,68,0.12); }
+    .btn-danger:hover { background: rgba(239,68,68,0.22); }
+    .btn-success { color: #6ee7b7; border-color: rgba(16,185,129,0.4); background: rgba(16,185,129,0.12); }
+    .btn-success:hover { background: rgba(16,185,129,0.22); }
+    .btn-warn { color: #fcd34d; border-color: rgba(245,158,11,0.4); background: rgba(245,158,11,0.12); }
+    .btn-warn:hover { background: rgba(245,158,11,0.22); }
+
+    nav.tabs { display: flex; gap: 6px; overflow-x: auto; white-space: nowrap; padding: 14px 0 10px; border-bottom: 1px solid var(--border); margin-bottom: 18px; }
+    .tab-btn { background: transparent; border: 1px solid transparent; color: var(--muted); padding: 8px 13px; border-radius: 8px; font-size: 13px; }
+    .tab-btn.active { background: var(--card); border-color: var(--border); color: var(--text); }
+
+    .panel { display: none; }
+    .panel.active { display: block; }
+
+    .grid-kpi { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin-bottom: 16px; }
+    @media (min-width: 768px) { .grid-kpi { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+    .grid-2 { display: grid; grid-template-columns: 1fr; gap: 14px; margin-bottom: 16px; }
+    @media (min-width: 768px) { .grid-2 { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+    .grid-cases { display: grid; grid-template-columns: 1fr; gap: 14px; }
+    @media (min-width: 900px) { .grid-cases { grid-template-columns: 340px minmax(0, 1fr); } }
+
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 16px; }
+    .card h2 { margin: 0 0 10px; font-size: 14px; font-weight: 600; }
+    .card h3 { margin: 14px 0 8px; font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em; color: var(--muted); }
+    .kpi-label { font-size: 12px; color: var(--muted); }
+    .kpi-val { font-size: 26px; font-weight: 700; margin: 4px 0 2px; font-variant-numeric: tabular-nums; }
+    .kpi-sub { font-size: 11px; color: var(--muted); }
+
+    .bar-row { margin-bottom: 10px; }
+    .bar-head { display: flex; justify-content: space-between; font-size: 12px; margin-bottom: 4px; }
+    .bar-track { width: 100%; height: 9px; background: var(--card-2); border-radius: 999px; overflow: hidden; border: 1px solid var(--border); }
+    .bar-fill { height: 100%; border-radius: 999px; transition: width 0.25s ease; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-bottom: 12px; }
+    input, select, textarea {
+      background: var(--card-2); color: var(--text); border: 1px solid var(--border);
+      border-radius: 8px; padding: 7px 10px; font-size: 13px; font-family: inherit; outline: none;
+    }
+    input:focus, select:focus, textarea:focus { border-color: var(--primary); }
+    .grow { flex: 1; min-width: 170px; }
+
+    .tx-card { background: var(--card); border: 1px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 10px; }
+    .tx-top { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; }
+    .mono { font-family: var(--mono); }
+    .muted { color: var(--muted); }
+    .small { font-size: 12px; }
+    .stack-bar { display: flex; height: 7px; border-radius: 999px; overflow: hidden; background: var(--card-2); margin: 10px 0 6px; border: 1px solid var(--border); }
+    .chip { display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-family: var(--mono); background: var(--card-2); border: 1px solid var(--border); color: var(--muted); cursor: pointer; }
+    .chip:hover { color: var(--text); border-color: #4b5563; }
+
+    .case-item { width: 100%; text-align: left; display: block; padding: 12px; border-radius: 10px; border: 1px solid var(--border); background: var(--card); margin-bottom: 8px; cursor: pointer; }
+    .case-item.selected { border-color: var(--primary); background: rgba(59,130,246,0.08); }
+
+    .table-wrap { overflow-x: auto; border: 1px solid var(--border); border-radius: 10px; }
+    table { width: 100%; border-collapse: collapse; font-size: 12px; }
+    th, td { text-align: left; padding: 9px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+    th { background: var(--card-2); color: var(--muted); font-weight: 600; white-space: nowrap; }
+    tr:last-child td { border-bottom: none; }
+
+    .alert { padding: 10px 14px; border-radius: 10px; margin-bottom: 14px; font-size: 12px; border: 1px solid var(--border); }
+    .alert.error { background: rgba(239,68,68,0.12); border-color: rgba(239,68,68,0.4); color: #fecaca; }
+    .alert.success { background: rgba(16,185,129,0.12); border-color: rgba(16,185,129,0.4); color: #a7f3d0; }
+    .alert.info { background: rgba(59,130,246,0.1); border-color: rgba(59,130,246,0.35); color: #bfdbfe; }
+    .hidden { display: none !important; }
+
+    .form-grid { display: grid; grid-template-columns: 1fr; gap: 10px; }
+    @media (min-width: 640px) { .form-grid { grid-template-columns: repeat(2, 1fr); } }
+    .field label { display: block; font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+    .field input, .field select { width: 100%; }
+
+    .modal-backdrop { position: fixed; inset: 0; background: rgba(0,0,0,0.7); display: flex; align-items: center; justify-content: center; padding: 16px; z-index: 50; }
+    .modal { width: 100%; max-width: 560px; max-height: 90vh; overflow-y: auto; background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 18px; }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header>
+      <div>
+        <div class="title-row">
+          <h1>AI Fraud Investigation System</h1>
+          <span id="health-badge" class="badge"><span class="dot"></span>Connecting...</span>
+          <span id="model-badge" class="badge">Model: ...</span>
+        </div>
+        <p class="subtitle">Live UI connected to your FastAPI <span class="mono">/api/v1</span> endpoints &amp; SQL database · Advisory-only recommendations</p>
+      </div>
+      <div class="header-actions">
+        <button id="btn-refresh">Refresh</button>
+        <button id="btn-new-tx" class="btn-primary">+ New Transaction</button>
+        <a href="/docs" class="btn" target="_blank" rel="noopener">Swagger /docs</a>
+      </div>
+    </header>
+
+    <div id="toast" class="alert hidden" role="status"></div>
+
+    <nav class="tabs" aria-label="Dashboard Navigation">
+      <button class="tab-btn active" data-tab="overview">Overview</button>
+      <button class="tab-btn" data-tab="transactions">Transactions</button>
+      <button class="tab-btn" data-tab="cases">Cases &amp; Reports</button>
+      <button class="tab-btn" data-tab="accounts">Account Lookup</button>
+      <button class="tab-btn" data-tab="audit">Audit Trail</button>
+    </nav>
+
+    <!-- OVERVIEW -->
+    <section id="panel-overview" class="panel active">
+      <div class="grid-kpi" id="kpi-cards"></div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Risk Tier Distribution</h2>
+          <div id="tier-bars"></div>
+        </div>
+        <div class="card">
+          <h2>Transactions by Type</h2>
+          <div id="type-bars"></div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card">
+          <h2>Quick Pipeline Actions</h2>
+          <p class="small muted" style="margin-top:0">Run hybrid risk scoring across unassessed transactions or auto-investigate eligible HIGH/CRITICAL assessments.</p>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+            <button id="btn-score-all" class="btn-primary">Score All Transactions</button>
+            <button id="btn-investigate-all" class="btn-warn">Investigate Eligible Cases</button>
+          </div>
+        </div>
+        <div class="card">
+          <h2>Advisory Recommendations</h2>
+          <div id="rec-bars"></div>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>Latest Audit Events</h2>
+        <div id="overview-audit" class="table-wrap"></div>
+      </div>
+    </section>
+
+    <!-- TRANSACTIONS -->
+    <section id="panel-transactions" class="panel">
+      <div class="toolbar">
+        <input id="tx-search" class="grow" placeholder="Search external ID, account, type, memo..." />
+        <select id="tx-tier-filter">
+          <option value="ALL">All Tiers</option>
+          <option value="CRITICAL">CRITICAL</option>
+          <option value="HIGH">HIGH</option>
+          <option value="MEDIUM">MEDIUM</option>
+          <option value="LOW">LOW</option>
+          <option value="UNSCORED">Unscored</option>
+        </select>
+      </div>
+      <div id="tx-list"></div>
+    </section>
+
+    <!-- CASES & REPORTS -->
+    <section id="panel-cases" class="panel">
+      <div class="grid-cases">
+        <div>
+          <div class="toolbar">
+            <select id="case-status-filter" class="grow">
+              <option value="">All Statuses</option>
+              <option value="PENDING_REVIEW">PENDING_REVIEW</option>
+              <option value="CLOSED">CLOSED</option>
+              <option value="OPEN">OPEN</option>
+              <option value="INVESTIGATING">INVESTIGATING</option>
+            </select>
+          </div>
+          <div id="case-list"></div>
+        </div>
+        <div id="case-detail">
+          <div class="card muted small">Select an investigation case to view its grounded forensic report and submit an analyst review.</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ACCOUNT LOOKUP -->
+    <section id="panel-accounts" class="panel">
+      <div class="card" style="margin-bottom:14px">
+        <h2>Inspect Account Forensics</h2>
+        <div class="toolbar" style="margin-bottom:8px">
+          <input id="acct-input" class="grow mono" value="C4004005001" placeholder="Enter account ID (e.g. C4004005001)" />
+          <button id="btn-acct-search" class="btn-primary">Analyze Account</button>
+        </div>
+        <div style="display:flex;flex-wrap:wrap;gap:6px">
+          <span class="small muted">Quick samples:</span>
+          <span class="chip" onclick="loadAccount('C4004005001')">C4004005001 (victim drain)</span>
+          <span class="chip" onclick="loadAccount('C5005006009')">C5005006009 (suspected mule)</span>
+          <span class="chip" onclick="loadAccount('C8008009001')">C8008009001 (split transfers)</span>
+          <span class="chip" onclick="loadAccount('C1001002001')">C1001002001 (normal)</span>
+        </div>
+      </div>
+      <div id="acct-results"></div>
+    </section>
+
+    <!-- AUDIT TRAIL -->
+    <section id="panel-audit" class="panel">
+      <div class="toolbar">
+        <select id="audit-entity-filter">
+          <option value="">All Entity Types</option>
+          <option value="RISK_ASSESSMENT">RISK_ASSESSMENT</option>
+          <option value="INVESTIGATION_CASE">INVESTIGATION_CASE</option>
+          <option value="TRANSACTION">TRANSACTION</option>
+        </select>
+        <input id="audit-actor-filter" placeholder="Filter by actor..." />
+        <button id="btn-audit-apply">Apply Filter</button>
+      </div>
+      <div class="card" style="padding:0;overflow:hidden">
+        <div id="audit-table" class="table-wrap" style="border:none"></div>
+      </div>
+    </section>
+  </div>
+
+  <!-- NEW TRANSACTION MODAL -->
+  <div id="tx-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px">
+        <h2 id="modal-title" style="margin:0;font-size:16px">Ingest &amp; Score New Transaction</h2>
+        <button id="btn-close-modal">Close</button>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:6px;margin-bottom:12px">
+        <span class="small muted">Presets:</span>
+        <span class="chip" onclick="fillTxPreset('suspicious')">Suspicious Drain</span>
+        <span class="chip" onclick="fillTxPreset('normal')">Normal Payment</span>
+      </div>
+      <form id="tx-form" class="form-grid">
+        <div class="field"><label>Type</label><select name="tx_type"><option>TRANSFER</option><option>CASH_OUT</option><option>PAYMENT</option><option>DEBIT</option><option>CASH_IN</option></select></div>
+        <div class="field"><label>Amount (USD)</label><input name="amount" type="number" step="0.01" min="0.01" required value="50000.00" /></div>
+        <div class="field"><label>Sender Account</label><input name="name_orig" required value="C9100001001" /></div>
+        <div class="field"><label>Recipient Account</label><input name="name_dest" required value="C9200002009" /></div>
+        <div class="field"><label>Sender Old Balance</label><input name="old_balance_orig" type="number" step="0.01" min="0" value="50000.00" /></div>
+        <div class="field"><label>Sender New Balance</label><input name="new_balance_orig" type="number" step="0.01" min="0" value="0.00" /></div>
+        <div class="field"><label>Dest Old Balance</label><input name="old_balance_dest" type="number" step="0.01" min="0" value="0.00" /></div>
+        <div class="field"><label>Dest New Balance</label><input name="new_balance_dest" type="number" step="0.01" min="0" value="0.00" /></div>
+        <div class="field" style="grid-column:1 / -1"><label>Description</label><input name="description" value="Live dashboard test transaction" /></div>
+        <div class="field" style="grid-column:1 / -1;display:flex;align-items:center;gap:8px;margin-top:4px">
+          <input id="auto-score-investigate" type="checkbox" checked style="width:auto" />
+          <label for="auto-score-investigate" style="margin:0;color:var(--text);font-size:12px">Automatically run hybrid risk scoring (and investigate if HIGH/CRITICAL)</label>
+        </div>
+        <div style="grid-column:1 / -1;display:flex;justify-content:flex-end;gap:8px;margin-top:6px">
+          <button type="submit" class="btn-primary">Submit Transaction</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    const state = { transactions: [], assessments: {}, cases: [], selectedCaseId: null, analytics: null, audit: [] };
+
+    function esc(val) {
+      return String(val ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+    function money(val) {
+      if (val === null || val === undefined || val === "") return "—";
+      const n = Number(val);
+      return Number.isFinite(n) ? "$" + n.toLocaleString("en-US", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : esc(val);
+    }
+    function fmtTime(iso) {
+      if (!iso) return "—";
+      return String(iso).replace("T", " ").replace("+00:00", " UTC").replace("Z", " UTC").slice(0, 23);
+    }
+    function badgeClass(level) {
+      if (["CRITICAL", "HIGH", "BLOCK", "CONFIRM_FRAUD"].includes(level)) return "danger";
+      if (["MEDIUM", "HOLD", "ESCALATE", "ESCALATED", "PENDING_REVIEW", "QUEUE_REVIEW"].includes(level)) return "warn";
+      if (["LOW", "AUTO_APPROVE", "APPROVE", "FALSE_POSITIVE", "CLOSED", "ok", "connected", "loaded"].includes(level)) return "ok";
+      return "info";
+    }
+    function barColor(level) {
+      if (["CRITICAL", "HIGH", "BLOCK"].includes(level)) return "var(--danger)";
+      if (["MEDIUM", "HOLD", "ESCALATE"].includes(level)) return "var(--warning)";
+      if (["LOW", "APPROVE"].includes(level)) return "var(--success)";
+      return "var(--primary)";
+    }
+
+    let toastTimer = null;
+    function showToast(msg, type = "info") {
+      const el = document.getElementById("toast");
+      el.className = `alert ${type}`;
+      el.textContent = msg;
+      el.classList.remove("hidden");
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(() => el.classList.add("hidden"), 5000);
+    }
+
+    async function api(path, options = {}) {
+      const res = await fetch(path, { headers: { "Content-Type": "application/json", ...(options.headers || {}) }, ...options });
+      const ct = res.headers.get("content-type") || "";
+      const data = ct.includes("application/json") ? await res.json() : await res.text();
+      if (!res.ok) {
+        const msg = data && data.error ? `${data.error.code}: ${data.error.message}` : `HTTP ${res.status}`;
+        throw new Error(msg);
+      }
+      return data;
+    }
+
+    function switchTab(name) {
+      document.querySelectorAll(".tab-btn").forEach(b => b.classList.toggle("active", b.dataset.tab === name));
+      document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === `panel-${name}`));
+    }
+
+    async function loadAll() {
+      try {
+        const [health, txData, riskData, caseData, analytics, auditData] = await Promise.all([
+          api("/api/v1/health"),
+          api("/api/v1/transactions?limit=200"),
+          api("/api/v1/risk/assessments?limit=200"),
+          api("/api/v1/investigations/cases?limit=200"),
+          api("/api/v1/analytics/summary?bucket=day"),
+          api("/api/v1/audit-logs?limit=50"),
+        ]);
+
+        const hb = document.getElementById("health-badge");
+        hb.className = `badge ${health.status === "ok" ? "ok" : "danger"}`;
+        hb.innerHTML = `<span class="dot"></span>API ${esc(health.status.toUpperCase())} · DB ${esc(health.database)}`;
+        const mb = document.getElementById("model-badge");
+        mb.className = `badge ${health.model_status === "loaded" ? "info" : "warn"}`;
+        mb.textContent = `ML Model: ${health.model_status}`;
+
+        state.transactions = txData.items || [];
+        state.assessments = {};
+        for (const a of (riskData.items || [])) {
+          if (!state.assessments[a.transaction_id]) state.assessments[a.transaction_id] = a;
+        }
+        state.cases = caseData.items || [];
+        state.analytics = analytics;
+        state.audit = auditData.items || [];
+
+        if (!state.selectedCaseId && state.cases.length) state.selectedCaseId = state.cases[0].id;
+        renderOverview();
+        renderTransactions();
+        await renderCases();
+        renderAuditTable("audit-table", state.audit);
+      } catch (err) {
+        showToast(`Failed to load dashboard data: ${err.message}`, "error");
+      }
+    }
+
+    function renderBarList(elId, entries, maxVal) {
+      const safeMax = Math.max(1, maxVal);
+      document.getElementById(elId).innerHTML = entries.map(e => `
+        <div class="bar-row">
+          <div class="bar-head"><span>${esc(e.label)}</span><span class="mono muted">${esc(e.value)}</span></div>
+          <div class="bar-track"><div class="bar-fill" style="width:${(Number(e.value) / safeMax) * 100}%;background:${e.color}"></div></div>
+        </div>
+      `).join("");
+    }
+
+    function renderOverview() {
+      const a = state.analytics;
+      if (!a) return;
+      const tx = a.transactions, ra = a.risk_assessments, inv = a.investigations;
+      const kpis = [
+        { label: "Total Transactions", value: tx.total_transactions, sub: `${money(tx.total_volume)} volume`, color: "#60a5fa" },
+        { label: "Assessed High-Risk", value: ra.assessed_high_risk_transactions, sub: `${(ra.assessed_high_risk_rate * 100).toFixed(1)}% (not confirmed)`, color: "var(--danger)" },
+        { label: "Pending Review Cases", value: inv.status_distribution.PENDING_REVIEW || 0, sub: `${inv.total_cases} total cases`, color: "var(--warning)" },
+        { label: "Confirmed Fraud", value: inv.confirmed_fraud_cases, sub: `${inv.false_positive_cases} false positive`, color: "var(--success)" },
+      ];
+      document.getElementById("kpi-cards").innerHTML = kpis.map(k => `
+        <div class="card">
+          <div class="kpi-label">${esc(k.label)}</div>
+          <div class="kpi-val" style="color:${k.color}">${esc(k.value)}</div>
+          <div class="kpi-sub">${esc(k.sub)}</div>
+        </div>
+      `).join("");
+
+      const td = ra.risk_tier_distribution;
+      const tierMax = Math.max(1, ...Object.values(td));
+      renderBarList("tier-bars", [
+        { label: "LOW (Auto-Approve)", value: td.LOW || 0, color: "var(--success)" },
+        { label: "MEDIUM (Queue Review)", value: td.MEDIUM || 0, color: "var(--warning)" },
+        { label: "HIGH (Auto-Investigate)", value: td.HIGH || 0, color: "var(--danger)" },
+        { label: "CRITICAL (Auto-Investigate)", value: td.CRITICAL || 0, color: "var(--danger)" },
+      ], tierMax);
+
+      const bt = tx.by_type;
+      const typeMax = Math.max(1, ...Object.values(bt));
+      const tColors = { TRANSFER: "#3b82f6", PAYMENT: "#10b981", CASH_OUT: "#ef4444", DEBIT: "#f59e0b", CASH_IN: "#8b5cf6" };
+      renderBarList("type-bars", Object.entries(bt).map(([k, v]) => ({ label: k, value: v, color: tColors[k] || "#60a5fa" })), typeMax);
+
+      const rd = inv.advisory_recommendation_distribution;
+      const recMax = Math.max(1, ...Object.values(rd));
+      renderBarList("rec-bars", [
+        { label: "BLOCK (advisory)", value: rd.BLOCK || 0, color: "var(--danger)" },
+        { label: "HOLD (advisory)", value: rd.HOLD || 0, color: "var(--warning)" },
+        { label: "ESCALATE (advisory)", value: rd.ESCALATE || 0, color: "var(--purple)" },
+        { label: "APPROVE (advisory)", value: rd.APPROVE || 0, color: "var(--success)" },
+      ], recMax);
+
+      renderAuditTable("overview-audit", state.audit.slice(0, 8));
+    }
+
+    function renderAuditTable(elId, rows) {
+      if (!rows.length) {
+        document.getElementById(elId).innerHTML = `<div class="small muted" style="padding:14px">No audit events recorded.</div>`;
+        return;
+      }
+      document.getElementById(elId).innerHTML = `
+        <table>
+          <thead><tr><th>Action</th><th>Entity</th><th>Actor</th><th>Time</th></tr></thead>
+          <tbody>
+            ${rows.map(r => `
+              <tr>
+                <td class="mono">${esc(r.action)}</td>
+                <td><span class="badge">${esc(r.entity_type)}</span> <span class="mono muted">${esc((r.entity_id || "").slice(0, 8))}</span></td>
+                <td class="mono muted">${esc(r.actor)}</td>
+                <td class="muted" style="white-space:nowrap">${esc(fmtTime(r.created_at))}</td>
+              </tr>
+            `).join("")}
+          </tbody>
+        </table>
+      `;
+    }
+
+    function renderTransactions() {
+      const q = document.getElementById("tx-search").value.toLowerCase();
+      const filter = document.getElementById("tx-tier-filter").value;
+      const items = state.transactions.filter(tx => {
+        const ra = state.assessments[tx.id];
+        const tier = ra ? ra.risk_tier : "UNSCORED";
+        if (filter !== "ALL" && tier !== filter) return false;
+        const hay = `${tx.external_tx_id} ${tx.tx_type} ${tx.name_orig} ${tx.name_dest} ${tx.description || ""}`.toLowerCase();
+        return !q || hay.includes(q);
+      });
+
+      const el = document.getElementById("tx-list");
+      if (!items.length) {
+        el.innerHTML = `<div class="card muted small">No transactions match your filter.</div>`;
+        return;
+      }
+      el.innerHTML = items.map(tx => {
+        const ra = state.assessments[tx.id];
+        const tier = ra ? ra.risk_tier : "UNSCORED";
+        const mlPts = ra ? (ra.score_breakdown?.components?.ml_probability?.contribution_points ?? 0) : 0;
+        const anomPts = ra ? (ra.score_breakdown?.components?.anomaly_score?.contribution_points ?? 0) : 0;
+        const rulePts = ra ? (ra.score_breakdown?.components?.rule_score?.contribution_points ?? 0) : 0;
+        const rules = ra?.score_breakdown?.triggered_rules || [];
+        return `
+          <div class="tx-card">
+            <div class="tx-top">
+              <div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                  <span class="mono" style="font-weight:700">${esc(tx.external_tx_id)}</span>
+                  <span class="badge">${esc(tx.tx_type)}</span>
+                  <span class="badge ${ra ? badgeClass(tier) : ""}">${esc(tier)}</span>
+                </div>
+                <div class="small muted" style="margin-top:4px">${esc(tx.name_orig)} → ${esc(tx.name_dest)} · ${esc(fmtTime(tx.timestamp))}</div>
+                ${tx.description ? `<div class="small muted">${esc(tx.description)}</div>` : ""}
+              </div>
+              <div style="text-align:right">
+                <div style="font-size:15px;font-weight:700" class="mono">${money(tx.amount)}</div>
+                <div class="small mono" style="color:${ra ? barColor(tier) : "var(--muted)"}">${ra ? `Score ${ra.risk_score.toFixed(2)}/100` : "Not scored"}</div>
+                ${ra ? `<div class="small muted">${esc(ra.routing_decision)}</div>` : ""}
+              </div>
+            </div>
+            ${ra ? `
+              <div class="stack-bar">
+                <div title="ML: ${mlPts} pts" style="width:${Math.min(100, mlPts)}%;background:#3b82f6"></div>
+                <div title="Anomaly: ${anomPts} pts" style="width:${Math.min(100, anomPts)}%;background:#8b5cf6"></div>
+                <div title="Rules: ${rulePts} pts" style="width:${Math.min(100, rulePts)}%;background:#f59e0b"></div>
+              </div>
+              <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:8px;align-items:center">
+                <div class="small mono muted">ML: +${mlPts} · Anom: +${anomPts} · Rules: +${rulePts}</div>
+                <div style="display:flex;flex-wrap:wrap;gap:4px">${rules.map(r => `<span class="badge">${esc(r)}</span>`).join("")}</div>
+              </div>
+            ` : ""}
+            <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:10px">
+              <button onclick="scoreTx('${esc(tx.id)}')">${ra ? "Re-Score" : "Score Now"}</button>
+              <button class="btn-warn" onclick="investigateTx('${esc(tx.id)}')">Investigate</button>
+              <button onclick="jumpAccount('${esc(tx.name_orig)}')">Inspect Sender</button>
+            </div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    async function scoreTx(txId) {
+      try {
+        const res = await api(`/api/v1/risk/assessments/${encodeURIComponent(txId)}?force_rescore=true`, { method: "POST" });
+        showToast(`Scored transaction: ${res.risk_score.toFixed(2)}/100 (${res.risk_tier})`, "success");
+        await loadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    async function investigateTx(txId) {
+      try {
+        const res = await api(`/api/v1/investigations/transactions/${encodeURIComponent(txId)}`, { method: "POST" });
+        state.selectedCaseId = res.id;
+        showToast(`Case ${res.case_number} ready (${res.recommended_action})`, "success");
+        await loadAll();
+        switchTab("cases");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function jumpAccount(acctId) {
+      switchTab("accounts");
+      loadAccount(acctId);
+    }
+
+    async function renderCases() {
+      const statusFilter = document.getElementById("case-status-filter").value;
+      const filtered = state.cases.filter(c => !statusFilter || c.status === statusFilter);
+      const listEl = document.getElementById("case-list");
+      if (!filtered.length) {
+        listEl.innerHTML = `<div class="card muted small">No investigation cases found. Run "Investigate Eligible Cases" from Overview.</div>`;
+        document.getElementById("case-detail").innerHTML = `<div class="card muted small">No case selected.</div>`;
+        return;
+      }
+      if (!filtered.some(c => c.id === state.selectedCaseId)) state.selectedCaseId = filtered[0].id;
+      listEl.innerHTML = filtered.map(c => `
+        <button class="case-item ${c.id === state.selectedCaseId ? "selected" : ""}" onclick="selectCase('${esc(c.id)}')">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <span class="mono small" style="font-weight:700">${esc(c.case_number)}</span>
+            <span class="badge ${badgeClass(c.status)}">${esc(c.status)}</span>
+          </div>
+          <div class="small muted" style="margin-top:6px">Advisory: <strong style="color:var(--text)">${esc(c.recommended_action || "—")}</strong> · Conf ${c.confidence ? Math.round(c.confidence * 100) + "%" : "—"}</div>
+          ${c.analyst_decision ? `<div class="small" style="margin-top:4px;color:var(--success)">Decision: ${esc(c.analyst_decision)}</div>` : ""}
+        </button>
+      `).join("");
+
+      const detailEl = document.getElementById("case-detail");
+      try {
+        const d = await api(`/api/v1/investigations/cases/${encodeURIComponent(state.selectedCaseId)}`);
+        const rj = d.report_json || {};
+        const tx = rj.subject_transaction || {};
+        const limitations = rj.limitations || [];
+        detailEl.innerHTML = `
+          <div class="card">
+            <div style="display:flex;flex-wrap:wrap;justify-content:space-between;gap:10px;padding-bottom:12px;border-bottom:1px solid var(--border)">
+              <div>
+                <div style="display:flex;flex-wrap:wrap;gap:6px;align-items:center">
+                  <h2 style="margin:0">${esc(d.case_number)}</h2>
+                  <span class="badge ${badgeClass(d.status)}">${esc(d.status)}</span>
+                  <span class="badge ${badgeClass(d.recommended_action)}">Advisory: ${esc(d.recommended_action || "—")}</span>
+                </div>
+                <div class="small muted" style="margin-top:4px">${esc(tx.external_tx_id || d.transaction_id)} · ${esc(tx.tx_type || "")} ${tx.amount ? money(tx.amount) : ""} · ${esc(tx.name_orig || "")} → ${esc(tx.name_dest || "")}</div>
+              </div>
+              <div style="display:flex;gap:6px;align-items:center">
+                <a class="btn" target="_blank" rel="noopener" href="/api/v1/investigations/cases/${encodeURIComponent(d.id)}/report?format=markdown">Markdown</a>
+                <a class="btn" target="_blank" rel="noopener" href="/api/v1/investigations/cases/${encodeURIComponent(d.id)}/report?format=json">JSON</a>
+              </div>
+            </div>
+
+            <div class="alert info" style="margin-top:12px"><strong>Executive Summary (Advisory Only):</strong> ${esc(d.summary)}</div>
+
+            <h3>Detected Fraud Typologies</h3>
+            <div style="display:flex;flex-wrap:wrap;gap:6px">
+              ${(d.detected_typologies || []).length ? d.detected_typologies.map(t => `<span class="badge danger">${esc(t.replace(/_/g, " "))}</span>`).join("") : `<span class="small muted">None matched.</span>`}
+            </div>
+
+            <h3>Grounded SQL &amp; ML Evidence (${(d.evidence_items || []).length})</h3>
+            <div class="table-wrap">
+              <table>
+                <thead><tr><th>Severity</th><th>Tool</th><th>Finding</th></tr></thead>
+                <tbody>
+                  ${(d.evidence_items || []).map(e => `
+                    <tr>
+                      <td><span class="badge ${badgeClass(e.severity)}">${esc(e.severity)}</span></td>
+                      <td class="mono muted">${esc(e.tool_name)}</td>
+                      <td><strong>${esc(e.title)}</strong><div class="muted">${esc(e.detail)}</div></td>
+                    </tr>
+                  `).join("")}
+                </tbody>
+              </table>
+            </div>
+
+            <h3>Human Analyst Disposition</h3>
+            <div class="field" style="margin-bottom:8px">
+              <textarea id="review-notes" rows="2" placeholder="Optional analyst notes..." style="width:100%">${esc(d.analyst_notes || "")}</textarea>
+            </div>
+            <div style="display:flex;flex-wrap:wrap;gap:8px;align-items:center">
+              <button class="btn-danger" onclick="submitReview('${esc(d.id)}','CONFIRM_FRAUD')">Confirm Fraud</button>
+              <button class="btn-success" onclick="submitReview('${esc(d.id)}','FALSE_POSITIVE')">False Positive</button>
+              <button class="btn-warn" onclick="submitReview('${esc(d.id)}','ESCALATED')">Escalate</button>
+              ${d.analyst_decision ? `<span class="small muted">Current decision: <strong style="color:var(--text)">${esc(d.analyst_decision)}</strong></span>` : ""}
+            </div>
+
+            <h3>Limitations &amp; Missing Evidence</h3>
+            <ul class="small muted" style="margin:0;padding-left:18px">
+              ${limitations.map(l => `<li>${esc(l)}</li>`).join("")}
+            </ul>
+          </div>
+        `;
+      } catch (err) {
+        detailEl.innerHTML = `<div class="alert error">${esc(err.message)}</div>`;
+      }
+    }
+
+    async function selectCase(caseId) {
+      state.selectedCaseId = caseId;
+      await renderCases();
+    }
+
+    async function submitReview(caseId, decision) {
+      const notes = document.getElementById("review-notes")?.value || "";
+      try {
+        await api(`/api/v1/investigations/cases/${encodeURIComponent(caseId)}/review`, {
+          method: "PATCH",
+          body: JSON.stringify({ decision, notes, actor: "dashboard_analyst", close_case: true }),
+        });
+        showToast(`Recorded analyst decision: ${decision}`, "success");
+        await loadAll();
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    async function loadAccount(acctId) {
+      const id = (acctId || document.getElementById("acct-input").value).trim();
+      if (!id) return;
+      document.getElementById("acct-input").value = id;
+      const el = document.getElementById("acct-results");
+      el.innerHTML = `<div class="card muted small">Loading forensic data for ${esc(id)}...</div>`;
+      try {
+        const [summary, bal, vel, hist] = await Promise.all([
+          api(`/api/v1/accounts/${encodeURIComponent(id)}/summary`),
+          api(`/api/v1/accounts/${encodeURIComponent(id)}/balance-integrity`),
+          api(`/api/v1/accounts/${encodeURIComponent(id)}/velocity?window_minutes=60`),
+          api(`/api/v1/accounts/${encodeURIComponent(id)}/history?limit=25`),
+        ]);
+        el.innerHTML = `
+          <div class="grid-kpi">
+            <div class="card"><div class="kpi-label">Transactions</div><div class="kpi-val">${esc(summary.transaction_count)}</div><div class="kpi-sub">${esc(summary.unique_counterparties)} counterparties</div></div>
+            <div class="card"><div class="kpi-label">Total Outgoing</div><div class="kpi-val" style="font-size:20px">${money(summary.total_outgoing)}</div><div class="kpi-sub">${esc(summary.sent_count)} sent</div></div>
+            <div class="card"><div class="kpi-label">Total Incoming</div><div class="kpi-val" style="font-size:20px">${money(summary.total_incoming)}</div><div class="kpi-sub">${esc(summary.received_count)} received</div></div>
+            <div class="card"><div class="kpi-label">Balance Anomalies</div><div class="kpi-val" style="color:${bal.anomaly_count ? "var(--danger)" : "var(--success)"}">${esc(bal.anomaly_count)}</div><div class="kpi-sub">${esc(bal.drain_count)} drain(s) · Vel 60m: ${esc(vel.tx_count)} tx</div></div>
+          </div>
+          ${bal.findings.length ? `
+            <div class="card" style="margin-bottom:14px">
+              <h2>Balance Integrity Findings</h2>
+              ${bal.findings.map(f => `<div class="alert error" style="margin-bottom:8px"><strong>${esc(f.external_tx_id)} (${esc(f.tx_type)} ${money(f.amount)}):</strong> ${esc(f.anomalies.join(" · "))}</div>`).join("")}
+            </div>
+          ` : ""}
+          <div class="card" style="padding:0;overflow:hidden">
+            <div class="table-wrap" style="border:none">
+              <table>
+                <thead><tr><th>External ID</th><th>Direction</th><th>Type</th><th>Counterparty</th><th>Amount</th><th>Timestamp</th></tr></thead>
+                <tbody>
+                  ${(hist.items || []).map(i => `
+                    <tr>
+                      <td class="mono">${esc(i.external_tx_id)}</td>
+                      <td><span class="badge ${i.direction === "SENT" ? "warn" : "ok"}">${esc(i.direction)}</span></td>
+                      <td class="mono">${esc(i.tx_type)}</td>
+                      <td class="mono">${esc(i.counterparty_id)}</td>
+                      <td class="mono">${money(i.amount)}</td>
+                      <td class="muted">${esc(fmtTime(i.timestamp))}</td>
+                    </tr>
+                  `).join("") || `<tr><td colspan="6" class="muted">No transactions found for this account.</td></tr>`}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        `;
+      } catch (err) {
+        el.innerHTML = `<div class="alert error">${esc(err.message)}</div>`;
+      }
+    }
+
+    async function applyAuditFilter() {
+      const entityType = document.getElementById("audit-entity-filter").value;
+      const actor = document.getElementById("audit-actor-filter").value.trim();
+      const params = new URLSearchParams({ limit: "100" });
+      if (entityType) params.set("entity_type", entityType);
+      if (actor) params.set("actor", actor);
+      try {
+        const res = await api(`/api/v1/audit-logs?${params.toString()}`);
+        renderAuditTable("audit-table", res.items || []);
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    }
+
+    function fillTxPreset(preset) {
+      const f = document.getElementById("tx-form");
+      if (preset === "normal") {
+        f.tx_type.value = "PAYMENT"; f.amount.value = "79.50";
+        f.name_orig.value = "C1001002001"; f.name_dest.value = "M9009009001";
+        f.old_balance_orig.value = "2500.00"; f.new_balance_orig.value = "2420.50";
+        f.old_balance_dest.value = "0.00"; f.new_balance_dest.value = "0.00";
+        f.description.value = "Routine coffee shop merchant payment";
+      } else {
+        f.tx_type.value = "TRANSFER"; f.amount.value = "75000.00";
+        f.name_orig.value = "C9100001002"; f.name_dest.value = "C9200002099";
+        f.old_balance_orig.value = "75000.00"; f.new_balance_orig.value = "0.00";
+        f.old_balance_dest.value = "0.00"; f.new_balance_dest.value = "0.00";
+        f.description.value = "Suspicious full drain transfer to zero-balance account";
+      }
+    }
+
+    // Event wiring
+    document.querySelectorAll(".tab-btn").forEach(btn => btn.addEventListener("click", () => switchTab(btn.dataset.tab)));
+    document.getElementById("btn-refresh").addEventListener("click", loadAll);
+    document.getElementById("tx-search").addEventListener("input", renderTransactions);
+    document.getElementById("tx-tier-filter").addEventListener("change", renderTransactions);
+    document.getElementById("case-status-filter").addEventListener("change", renderCases);
+    document.getElementById("btn-acct-search").addEventListener("click", () => loadAccount());
+    document.getElementById("btn-audit-apply").addEventListener("click", applyAuditFilter);
+
+    document.getElementById("btn-score-all").addEventListener("click", async () => {
+      if (!state.transactions.length) return;
+      try {
+        const res = await api("/api/v1/risk/assessments/batch", {
+          method: "POST",
+          body: JSON.stringify({ transaction_ids: state.transactions.map(t => t.id) }),
+        });
+        showToast(`Scored ${res.assessed_count} tx (${res.reused_count} reused)`, "success");
+        await loadAll();
+      } catch (err) { showToast(err.message, "error"); }
+    });
+
+    document.getElementById("btn-investigate-all").addEventListener("click", async () => {
+      try {
+        const res = await api("/api/v1/investigations/batch", {
+          method: "POST",
+          body: JSON.stringify({ limit: 50 }),
+        });
+        showToast(`Investigated ${res.investigated_count} eligible case(s) (${res.reused_count} reused)`, "success");
+        await loadAll();
+      } catch (err) { showToast(err.message, "error"); }
+    });
+
+    const modal = document.getElementById("tx-modal");
+    document.getElementById("btn-new-tx").addEventListener("click", () => modal.classList.remove("hidden"));
+    document.getElementById("btn-close-modal").addEventListener("click", () => modal.classList.add("hidden"));
+    document.getElementById("tx-form").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const f = e.target;
+      const payload = {
+        tx_type: f.tx_type.value,
+        amount: String(f.amount.value),
+        currency: "USD",
+        name_orig: f.name_orig.value.trim(),
+        name_dest: f.name_dest.value.trim(),
+        old_balance_orig: f.old_balance_orig.value !== "" ? String(f.old_balance_orig.value) : null,
+        new_balance_orig: f.new_balance_orig.value !== "" ? String(f.new_balance_orig.value) : null,
+        old_balance_dest: f.old_balance_dest.value !== "" ? String(f.old_balance_dest.value) : null,
+        new_balance_dest: f.new_balance_dest.value !== "" ? String(f.new_balance_dest.value) : null,
+        timestamp: new Date(Date.now() - 60000).toISOString(),
+        description: f.description.value.trim() || null,
+      };
+      try {
+        const created = await api("/api/v1/transactions", { method: "POST", body: JSON.stringify(payload) });
+        let msg = `Ingested ${created.external_tx_id}`;
+        if (document.getElementById("auto-score-investigate").checked) {
+          try {
+            const ra = await api(`/api/v1/risk/assessments/${encodeURIComponent(created.id)}`, { method: "POST" });
+            msg += ` · Score ${ra.risk_score.toFixed(2)} (${ra.risk_tier})`;
+            if (ra.risk_tier === "HIGH" || ra.risk_tier === "CRITICAL") {
+              const inv = await api(`/api/v1/investigations/transactions/${encodeURIComponent(created.id)}`, { method: "POST" });
+              state.selectedCaseId = inv.id;
+              msg += ` · Case ${inv.case_number} created`;
+            }
+          } catch (scoreErr) { msg += ` (scoring skipped: ${scoreErr.message})`; }
+        }
+        modal.classList.add("hidden");
+        showToast(msg, "success");
+        await loadAll();
+        switchTab("transactions");
+      } catch (err) {
+        showToast(err.message, "error");
+      }
+    });
+
+    loadAll();
+  </script>
+</body>
+</html>

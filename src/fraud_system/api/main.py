@@ -14,6 +14,7 @@ from fraud_system.api.routes import (
     accounts,
     analytics,
     audit,
+    dashboard,
     health,
     investigations,
     risk,
@@ -28,6 +29,7 @@ from fraud_system.ml.predictor import FraudModelPredictor
 logger = logging.getLogger(__name__)
 
 OPENAPI_TAGS = [
+    {"name": "Dashboard", "description": "Interactive visual web dashboard UI."},
     {"name": "Health", "description": "Service liveness, DB connectivity, and ML load probes."},
     {"name": "Transactions", "description": "Validated single and atomic batch ingestion."},
     {
@@ -103,6 +105,8 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
     app.add_middleware(RequestContextMiddleware)
     register_exception_handlers(app)
 
+    app.include_router(dashboard.router)
+
     api_v1_router = APIRouter(prefix=settings.api_v1_prefix)
     api_v1_router.include_router(health.router)
     api_v1_router.include_router(transactions.router)
@@ -118,6 +122,7 @@ def create_app(settings_override: Settings | None = None) -> FastAPI:
         return {
             "service": settings.app_name,
             "version": settings.app_version,
+            "dashboard": "/dashboard",
             "docs": "/docs",
             "health": f"{settings.api_v1_prefix}/health",
         }

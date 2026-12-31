@@ -13,8 +13,17 @@ def test_root_returns_service_metadata(test_client: TestClient) -> None:
     response = test_client.get("/")
     assert response.status_code == 200
     body = response.json()
+    assert body["dashboard"] == "/dashboard"
     assert body["docs"] == "/docs"
     assert body["health"] == "/api/v1/health"
+
+
+def test_dashboard_returns_html(test_client: TestClient) -> None:
+    response = test_client.get("/dashboard")
+    assert response.status_code == 200
+    assert "text/html" in response.headers["content-type"]
+    assert "AI Fraud Investigation System" in response.text
+    assert "/api/v1/analytics/summary" in response.text
 
 
 def test_health_check_reports_connected_db(test_client: TestClient) -> None:
