@@ -6,6 +6,18 @@ A modular, portfolio-ready Python backend that detects suspicious financial tran
 
 ---
 
+## Live Dashboard Preview (`/dashboard`)
+
+Built-in interactive web UI served directly by FastAPI (no separate frontend build or external CDN required):
+
+### Overview — KPIs, Risk Tiers & Pipeline Actions
+![AI Fraud Investigation System — Overview Dashboard](docs/screenshots/dashboard_overview.png)
+
+### Investigation Case Detail — Grounded SQL & ML Evidence
+![AI Fraud Investigation System — Cases & Reports](docs/screenshots/dashboard_cases.png)
+
+---
+
 ## Problem Statement & Objectives
 
 Financial fraud teams face two competing failures: simple static rules miss subtle multi-step fraud (e.g., split transfers or pass-through cash-out chains), while black-box ML scores alone do not give analysts auditable evidence explaining *why* a transaction was flagged.
